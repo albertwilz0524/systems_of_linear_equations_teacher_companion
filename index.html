@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System of Equations Generator</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #16a34a;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            padding: 2rem 1rem;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            background: var(--surface);
+            max-width: 800px;
+            width: 100%;
+            padding: 2.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-top: 0;
+            color: var(--text-main);
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            background: #f1f5f9;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--border);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        .input-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 0.6rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="number"]:focus, select:focus {
+            border-color: var(--primary);
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: normal;
+            cursor: pointer;
+            user-select: none;
+            margin-top: 0.3rem;
+        }
+
+        input[type="checkbox"] {
+            width: 1.2rem;
+            height: 1.2rem;
+            cursor: pointer;
+        }
+
+        .btn-generate {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1rem;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn-generate:hover { background: var(--primary-hover); }
+        .btn-generate:active { transform: scale(0.98); }
+
+        .output-area {
+            display: none;
+            margin-top: 2.5rem;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .equation-box {
+            text-align: center;
+            font-size: 1.8rem;
+            font-family: "Courier New", Courier, monospace;
+            font-weight: bold;
+            letter-spacing: 1px;
+            background: #f8fafc;
+            padding: 2rem;
+            border-radius: 0.75rem;
+            border: 2px dashed #cbd5e1;
+            margin-bottom: 1.5rem;
+        }
+
+        .equation { margin: 0.5rem 0; }
+
+        .answer-box {
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--success);
+            background: #ecfdf5;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            border: 1px solid #a7f3d0;
+        }
+
+        .error { color: #dc2626; text-align: center; font-weight: bold; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>System of Equations Generator</h1>
+        
+        <div class="settings-grid">
+            <div class="form-group">
+                <label>Value Range (Coefficients)</label>
+                <div class="input-row">
+                    <input type="number" id="minVal" value="-10" title="Minimum Value">
+                    <span>to</span>
+                    <input type="number" id="maxVal" value="10" title="Maximum Value">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Solution Type</label>
+                <select id="solType">
+                    <option value="random">Random (Any Type)</option>
+                    <option value="unique" selected>Unique Solution</option>
+                    <option value="none">No Solution</option>
+                    <option value="infinite">Infinitely Many Solutions</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Fractions</label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="allowFractions">
+                    Allow fractional answers
+                </label>
+            </div>
+
+            <div class="form-group">
+                <label>Cancellation</label>
+                <label class="checkbox-label" title="Ensures one variable can be eliminated immediately by adding or subtracting the two equations.">
+                    <input type="checkbox" id="directCancel">
+                    Ready for Add/Subtract
+                </label>
+            </div>
+        </div>
+
+        <button class="btn-generate" onclick="generateProblem()">Generate Problem</button>
+
+        <div id="output" class="output-area">
+            <div class="equation-box">
+                <div id="eq1" class="equation"></div>
+                <div id="eq2" class="equation"></div>
+            </div>
+            <div id="answer" class="answer-box"></div>
+        </div>
+    </div>
+
+    <script>
+        // Mathematical Helpers
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function randNonZero(min, max) {
+            let val = 0;
+            while (val === 0) {
+                val = randInt(min, max);
+            }
+            return val;
+        }
+
+        function gcd(a, b) {
+            a = Math.abs(a);
+            b = Math.abs(b);
+            while (b) {
+                let temp = b;
+                b = a % b;
+                a = temp;
+            }
+            return a;
+        }
+
+        function formatFraction(num, den) {
+            if (den === 0) return "undefined";
+            if (num === 0) return "0";
+            let sign = (num * den < 0) ? "-" : "";
+            num = Math.abs(num);
+            den = Math.abs(den);
+            let g = gcd(num, den);
+            num /= g;
+            den /= g;
+            if (den === 1) return sign + num;
+            return sign + num + "/" + den;
+        }
+
+        function formatEquation(A, B, C) {
+            let str = "";
+            // Format A (x coefficient)
+            if (A === 1) str += "x";
+            else if (A === -1) str += "-x";
+            else str += A + "x";
+
+            // Format B (y coefficient)
+            if (B > 0) {
+                if (B === 1) str += " + y";
+                else str += " + " + B + "y";
+            } else if (B < 0) {
+                if (B === -1) str += " - y";
+                else str += " - " + Math.abs(B) + "y";
+            }
+
+            // Format C (constant)
+            str += " = " + C;
+            return str;
+        }
+
+        // Main Generator Logic
+        function generateProblem() {
+            const min = parseInt(document.getElementById('minVal').value);
+            const max = parseInt(document.getElementById('maxVal').value);
+            const allowFractions = document.getElementById('allowFractions').checked;
+            let solType = document.getElementById('solType').value;
+            const directCancel = document.getElementById('directCancel').checked;
+
+            if (min >= max) {
+                alert("Minimum value must be less than maximum value.");
+                return;
+            }
+
+            if (solType === 'random') {
+                const types =['unique', 'unique', 'none', 'infinite']; // Weighted slightly to unique
+                solType = types[Math.floor(Math.random() * types.length)];
+            }
+
+            let A, B, C, D, E, F;
+            let found = false;
+            let attempts = 0;
+            const MAX_ATTEMPTS = 150000;
+
+            while (attempts < MAX_ATTEMPTS && !found) {
+                attempts++;
+                
+                // Allow constants (C, F) to grow slightly if it is struggling to find integer matches in tight ranges
+                let currentMinC = attempts > 50000 ? min * 3 : min;
+                let currentMaxC = attempts > 50000 ? max * 3 : max;
+
+                A = randNonZero(min, max);
+                B = randNonZero(min, max);
+
+                if (solType === 'infinite' || solType === 'none') {
+                    // Decide multiplier k
+                    let kOpts = directCancel ?[1, -1] : [-3, -2, 2, 3];
+                    let k = kOpts[Math.floor(Math.random() * kOpts.length)];
+                    
+                    D = A * k;
+                    E = B * k;
+
+                    // Ensure D and E stay within user bounds (roughly) to keep formatting neat
+                    if (D < min || D > max || E < min || E > max) continue;
+
+                    if (solType === 'infinite') {
+                        C = randInt(currentMinC, currentMaxC);
+                        F = C * k;
+                        if (F < min * 5 || F > max * 5) continue; // Basic sanity boundary
+                        found = true;
+                    } else { // none
+                        C = randInt(currentMinC, currentMaxC);
+                        F = randInt(currentMinC, currentMaxC);
+                        if (F === C * k) continue;
+                        found = true;
+                    }
+
+                } else { // unique
+                    if (directCancel) {
+                        let cancelVar = Math.random() < 0.5 ? 'x' : 'y';
+                        let sameSign = Math.random() < 0.5;
+                        if (cancelVar === 'x') {
+                            D = sameSign ? A : -A;
+                            E = randNonZero(min, max);
+                        } else {
+                            E = sameSign ? B : -B;
+                            D = randNonZero(min, max);
+                        }
+                    } else {
+                        D = randNonZero(min, max);
+                        E = randNonZero(min, max);
+                    }
+
+                    // Must intersect
+                    if (A * E === B * D) continue;
+
+                    C = randInt(currentMinC, currentMaxC);
+                    F = randInt(currentMinC, currentMaxC);
+
+                    let det = A * E - B * D;
+                    let detX = C * E - B * F;
+                    let detY = A * F - C * D;
+
+                    if (!allowFractions) {
+                        // Ensure integer answers
+                        if (detX % det !== 0 || detY % det !== 0) continue;
+                    }
+                    
+                    found = true;
+                }
+            }
+
+            const outputDiv = document.getElementById('output');
+            const answerDiv = document.getElementById('answer');
+            
+            if (!found) {
+                outputDiv.style.display = 'block';
+                document.getElementById('eq1').innerHTML = "";
+                document.getElementById('eq2').innerHTML = "";
+                answerDiv.innerHTML = `<span class="error">Could not find a match with these strict parameters. Try widening the min/max range or allowing fractions.</span>`;
+                return;
+            }
+
+            // Output Display Logic
+            document.getElementById('eq1').innerHTML = formatEquation(A, B, C);
+            document.getElementById('eq2').innerHTML = formatEquation(D, E, F);
+
+            if (solType === 'none') {
+                answerDiv.innerHTML = "Answer: No Solution";
+            } else if (solType === 'infinite') {
+                answerDiv.innerHTML = "Answer: Infinitely Many Solutions";
+            } else {
+                let det = A * E - B * D;
+                let detX = C * E - B * F;
+                let detY = A * F - C * D;
+
+                let xStr = formatFraction(detX, det);
+                let yStr = formatFraction(detY, det);
+                
+                answerDiv.innerHTML = `Answer: x = ${xStr}, y = ${yStr}`;
+            }
+
+            // Reset animation to pop interface visually
+            outputDiv.style.display = 'none';
+            void outputDiv.offsetWidth; 
+            outputDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
